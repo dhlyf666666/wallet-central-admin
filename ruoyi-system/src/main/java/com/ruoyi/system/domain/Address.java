@@ -2,16 +2,14 @@ package com.ruoyi.system.domain;
 
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
- * 地址对象 address
- * 
- * @author ruoyi
- * @date 2024-08-26
+ * 托管充值地址对象 address（已移除 privateKey 的 JSON 序列化与 Excel 导出暴露）
  */
 public class Address extends BaseEntity
 {
@@ -24,8 +22,8 @@ public class Address extends BaseEntity
     @Excel(name = "地址")
     private String address;
 
-    /** 私钥 */
-    @Excel(name = "私钥")
+    /** 私钥（严禁通过管理端 JSON 或 Excel 暴露） */
+    @JsonIgnore
     private String privateKey;
 
     /** 创建时间 */
@@ -42,67 +40,73 @@ public class Address extends BaseEntity
     @Excel(name = "主链类型")
     private String chainType;
 
-    public void setId(Long id) 
+    public void setId(Long id)
     {
         this.id = id;
     }
 
-    public Long getId() 
+    public Long getId()
     {
         return id;
     }
-    public void setAddress(String address) 
+
+    public void setAddress(String address)
     {
         this.address = address;
     }
 
-    public String getAddress() 
+    public String getAddress()
     {
         return address;
     }
-    public void setPrivateKey(String privateKey) 
+
+    public void setPrivateKey(String privateKey)
     {
         this.privateKey = privateKey;
     }
 
-    public String getPrivateKey() 
+    @JsonIgnore
+    public String getPrivateKey()
     {
         return privateKey;
     }
-    public void setCtime(Date ctime) 
+
+    public void setCtime(Date ctime)
     {
         this.ctime = ctime;
     }
 
-    public Date getCtime() 
+    public Date getCtime()
     {
         return ctime;
     }
-    public void setMtime(Date mtime) 
+
+    public void setMtime(Date mtime)
     {
         this.mtime = mtime;
     }
 
-    public Date getMtime() 
+    public Date getMtime()
     {
         return mtime;
     }
-    public void setChainType(String chainType) 
+
+    public void setChainType(String chainType)
     {
         this.chainType = chainType;
     }
 
-    public String getChainType() 
+    public String getChainType()
     {
         return chainType;
     }
 
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
             .append("address", getAddress())
-            .append("privateKey", getPrivateKey())
+            .append("privateKey", "[REDACTED]")
             .append("ctime", getCtime())
             .append("mtime", getMtime())
             .append("chainType", getChainType())

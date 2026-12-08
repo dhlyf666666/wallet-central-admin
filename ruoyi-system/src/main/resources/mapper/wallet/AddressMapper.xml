@@ -7,21 +7,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <resultMap type="Address" id="AddressResult">
         <result property="id"    column="id"    />
         <result property="address"    column="address"    />
-        <result property="privateKey"    column="private_key"    />
         <result property="ctime"    column="ctime"    />
         <result property="mtime"    column="mtime"    />
         <result property="chainType"    column="chain_type"    />
     </resultMap>
 
+    <!-- 安全加固：管理后台严禁查询或导出底层 private_key 密文列 -->
     <sql id="selectAddressVo">
-        select id, address, private_key, ctime, mtime, chain_type from address
+        select id, address, ctime, mtime, chain_type from address
     </sql>
 
     <select id="selectAddressList" parameterType="Address" resultMap="AddressResult">
         <include refid="selectAddressVo"/>
         <where>  
             <if test="address != null  and address != ''"> and address = #{address}</if>
-            <if test="privateKey != null  and privateKey != ''"> and private_key = #{privateKey}</if>
             <if test="ctime != null "> and ctime = #{ctime}</if>
             <if test="mtime != null "> and mtime = #{mtime}</if>
             <if test="chainType != null  and chainType != ''"> and chain_type = #{chainType}</if>
@@ -51,11 +50,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
     </insert>
 
+    <!-- 安全加固：禁止通过管理后台接口篡改数据库中的加密私钥列 -->
     <update id="updateAddress" parameterType="Address">
         update address
         <trim prefix="SET" suffixOverrides=",">
             <if test="address != null and address != ''">address = #{address},</if>
-            <if test="privateKey != null and privateKey != ''">private_key = #{privateKey},</if>
             <if test="ctime != null">ctime = #{ctime},</if>
             <if test="mtime != null">mtime = #{mtime},</if>
             <if test="chainType != null and chainType != ''">chain_type = #{chainType},</if>

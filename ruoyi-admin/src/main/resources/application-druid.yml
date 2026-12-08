@@ -36,12 +36,11 @@ spring:
                 enabled: true
             statViewServlet:
                 enabled: true
-                # 设置白名单，不填则允许所有访问
-                allow:
+                # 安全加固：仅允许本机回环访问 Druid SQL 监控面板
+                allow: 127.0.0.1
                 url-pattern: /druid/*
-                # 控制台管理用户名和密码
-                login-username: ruoyi
-                login-password: 123456
+                login-username: ${DRUID_MONITOR_USER:wallet_druid}
+                login-password: ${DRUID_MONITOR_PASS:WcDruid#2026!Secure}
             filter:
                 stat:
                     enabled: true
@@ -51,4 +50,5 @@ spring:
                     merge-sql: true
                 wall:
                     config:
-                        multi-statement-allow: true
+                        # 安全加固：禁止堆叠多语句 SQL 执行，阻断 SQL 注入放大风险
+                        multi-statement-allow: false

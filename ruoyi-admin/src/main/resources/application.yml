@@ -63,8 +63,8 @@ spring:
   # 服务模块
   devtools:
     restart:
-      # 热部署开关
-      enabled: true
+      # 热部署开关（安全加固：默认关闭）
+      enabled: false
   # redis 配置
   redis:
     # 地址
@@ -92,8 +92,8 @@ spring:
 token:
   # 令牌自定义标识
   header: Authorization
-  # 令牌密钥
-  secret: abcdefghijklmnopqrstuvwxyz
+  # 令牌密钥（支持通过环境变量 WALLET_ADMIN_JWT_SECRET 覆盖）
+  secret: ${WALLET_ADMIN_JWT_SECRET:wC9xK2pQ7mR4vT8nL5zJ1fH6dB3gY0sA9eU4iO7pW2qE5rT8yU1iO4pA7sD0fG3h}
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
@@ -112,11 +112,9 @@ pagehelper:
   supportMethodsArguments: true
   params: count=countSql
 
-# Swagger配置
+# Swagger配置（安全加固：生产默认关闭在线接口文档暴露）
 swagger:
-  # 是否开启swagger
-  enabled: true
-  # 请求前缀
+  enabled: false
   pathMapping: /dev-api
 
 # 防止XSS攻击
@@ -125,5 +123,5 @@ xss:
   enabled: true
   # 排除链接（多个用逗号分隔）
   excludes: /system/notice
-  # 匹配链接
-  urlPatterns: /system/*,/monitor/*,/tool/*
+  # 匹配链接（包含 /wallet/* 核心账务接口）
+  urlPatterns: /wallet/*,/system/*,/monitor/*,/tool/*

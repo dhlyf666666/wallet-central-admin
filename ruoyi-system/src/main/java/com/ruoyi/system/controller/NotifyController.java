@@ -77,6 +77,10 @@ public class NotifyController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody Notify notify)
     {
+        if (!isValidNotifyUrl(notify.getUrl()))
+        {
+            return error("非法的回调 URL（仅允许 http/https/local:// 且禁止指向云元数据内网地址）");
+        }
         return toAjax(notifyService.insertNotify(notify));
     }
 
@@ -88,7 +92,48 @@ public class NotifyController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody Notify notify)
     {
+        if (notify.getUrl() != null && !notify.getUrl().isEmpty() && !isValidNotifyUrl(notify.getUrl()))
+        {
+            return error("非法的回调 URL（仅允许 http/https/local:// 且禁止指向云元数据内网地址）");
+        }
         return toAjax(notifyService.updateNotify(notify));
+    }
+
+    private boolean isValidNotifyUrl(String url)
+    {
+        if (url == null || url.trim().isEmpty())
+        {
+            return false;
+        }
+        String trimmed = url.trim();
+        if (trimmed.startsWith("local://"))
+        {
+            return true;
+        }
+        try
+        {
+            java.net.URI uri = java.net.URI.create(trimmed);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null)
+            {
+                return false;
+            }
+            String s = scheme.toLowerCase();
+            String h = host.toLowerCase();
+            if (!"http".equals(s) && !"https".equals(s))
+            {
+                return false;
+            }
+            return !h.equals("169.254.169.254")
+                    && !h.equals("100.100.100.200")
+                    && !h.equals("metadata.google.internal")
+                    && !h.startsWith("169.254.");
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
     }
 
     /**
