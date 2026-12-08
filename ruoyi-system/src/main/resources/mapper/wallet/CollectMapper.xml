@@ -21,7 +21,7 @@
     </resultMap>
 
     <sql id="selectCollectVo">
-        select id, transaction_id, type, contract_address, collect_from_address, collect_to_address, collect_amount, collect_hash, ctime, mtime, chain_type, coinId, coinName from collect
+        select id, transaction_id, type, contract_address, collect_from_address, collect_to_address, collect_amount, collect_hash, ctime, mtime, chain_type, coin_id, coin_name from collect
     </sql>
 
     <select id="selectCollectList" parameterType="Collect" resultMap="CollectResult">

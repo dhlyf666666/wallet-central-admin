@@ -20,7 +20,7 @@
     </resultMap>
 
     <sql id="selectAccountTransactionVo">
-        select id, account_id, ref_id, type, from_address, to_address, amount, real_amount, fee, chain_type, coinId, coinName from account_transaction
+        select id, account_id, ref_id, type, from_address, to_address, amount, real_amount, fee, chain_type, coin_id, coin_name from account_transaction
     </sql>
 
     <select id="selectAccountTransactionList" parameterType="AccountTransaction" resultMap="AccountTransactionResult">

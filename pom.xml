@@ -8,9 +8,9 @@
     <artifactId>ruoyi</artifactId>
     <version>3.8.8</version>
 
-    <name>ruoyi</name>
-    <url>http://www.ruoyi.vip</url>
-    <description>若依管理系统</description>
+    <name>Wallet Central Admin</name>
+    <url>https://github.com/dhlyf666666/wallet-central-admin</url>
+    <description>Management console backend for Wallet Central multi-chain custody system.</description>
     
     <properties>
         <ruoyi.version>3.8.8</ruoyi.version>

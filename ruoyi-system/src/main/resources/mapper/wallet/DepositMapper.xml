@@ -23,7 +23,7 @@
     </resultMap>
 
     <sql id="selectDepositVo">
-        select id, symbol, transaction_type, from_address, to_address, amount, contract, hash, block_number, status, is_collect, ctime, mtime, chain_type, coinId from deposit
+        select id, symbol, transaction_type, from_address, to_address, amount, contract, hash, block_number, status, is_collect, ctime, mtime, chain_type, coin_id from deposit
     </sql>
 
     <select id="selectDepositList" parameterType="Deposit" resultMap="DepositResult">
