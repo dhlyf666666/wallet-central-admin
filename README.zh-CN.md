@@ -89,33 +89,33 @@
 
 ---
 
-## 后台业务接口一览（通俗说明）
+## REST 业务接口与权限矩阵
 
-| 业务模块 | 接口路径 | 权限前缀 | 用来干什么？ |
+| 业务模块 | REST 接口前缀 | 权限标识前缀 | 核心职责说明 |
 | --- | --- | --- | --- |
-| **钱包账户** | `/wallet/account` | `wallet:account:*` | 查看每个充值地址里还没归集走的余额，支持筛选与一键导出财务 Excel |
-| **充值地址** | `/wallet/address` | `wallet:address:*` | 查看冷钱包分配给用户的 18 链公开地址与派生路径（数据库 100% 零私钥） |
-| **币种合约** | `/wallet/coin` | `wallet:coin:*` | **免重启加新币**：配置各链原生币（`main`）与代币合约（`token`）、精度、确认数及满多少自动归集 |
-| **充值记录** | `/wallet/deposit` | `wallet:deposit:*` | 查每笔充币的链上交易哈希、金额、区块高度以及是否已归集 |
-| **提现记录** | `/wallet/withdraw` | `wallet:withdraw:*` | 看提现单走到哪一步（待处理 / 上链中 / 已上链 / 已通知上游），支持异常单人工取消退回 |
-| **归集记录** | `/wallet/collect` | `wallet:collect:*` | 查看系统自动把零散充值地址资金汇总到冷钱包的交易记录 |
-| **账户流水** | `/wallet/transaction` | `wallet:transaction:*` | 核对每笔“充值加钱”和“归集扣钱”的会计明细与链上手续费 |
-| **手续费转账** | `/wallet/transfer` | `wallet:transfer:*` | 查看热钱包给缺路费的代币地址自动打过多少主链币 Gas |
-| **回调通知** | `/wallet/notify` | `wallet:notify:*` | 查看发给上游业务的充值通知有没有成功，失败可一键点重推 |
-| **多签治理** | `/wallet/multisig` | `wallet:address:*` / `admin` | 查看与切换冷钱包 3 种多签模式（审批多签 / 链上原生多签 / MPC）、审批提现提案与查看分片状态 |
+| **分户资产账本** | `/wallet/account` | `wallet:account:*` | 审计各公链充值分户实时账面余额与资产分布，支持多条件检索与财务对账 Excel 导出 |
+| **托管地址池** | `/wallet/address` | `wallet:address:*` | 检索冷钱包按 `BIP-44 / SLIP-0010` 派生的 18 链公开充值地址、HD 路径与公钥指纹（数据库 100% 零私钥） |
+| **币种与合约治理** | `/wallet/coin` | `wallet:coin:*` | 在线配置原生主币（`main`）与代币合约（`token`）地址、精度、确认块数及最小归集阈值，免重启实时生效 |
+| **链上充值审计** | `/wallet/deposit` | `wallet:deposit:*` | 检索链上充值交易哈希、来源/目标地址、区块高度、入账金额与归集状态标记 |
+| **提现状态机监控** | `/wallet/withdraw` | `wallet:withdraw:*` | 监控提现拉取、离线冷签广播、哈希回推全生命周期状态流转，支持异常挂起订单人工撤销 |
+| **资金归集台账** | `/wallet/collect` | `wallet:collect:*` | 审计由用户充值分户向冷钱包归集地址发起的链上资金归集交易哈希与金额 |
+| **复式账变流水** | `/wallet/transaction` | `wallet:transaction:*` | 核对每笔充值入账（`deposit`）与资金归集（`collect`）对应的分户余额变动及链上网络手续费 |
+| **Gas 补给台账** | `/wallet/transfer` | `wallet:transfer:*` | 审计热钱包为合约代币充值分户自动划转的原生主链币 Gas 手续费明细 |
+| **Webhook 投递管理** | `/wallet/notify` | `wallet:notify:*` | 审计上游充值到账回调（`DepositArrivalHook`）响应报文与重试计数，支持失败通知一键重置补推 |
+| **冷钱包多签治理** | `/wallet/multisig` | `wallet:address:*` / `admin` | 查看与热更新冷钱包三模式多签配置（`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`）、审批出金提案与监控 MPC 分片状态 |
 
-> 完整的全栈接口调用示例详见核心仓库：**[📘 接口与业务对接全手册 (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** · **[🚀 手把手保姆级部署手册 (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**
+> 完整 API 报文规范与全栈部署流程请参阅主仓库：**[📘 API 接口与业务集成参考手册 (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** · **[🚀 部署与运维配置指南 (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**
 
 ---
 
-## 3 步快速启动
+## 快速部署指南
 
-### 第 1 步：准备环境
-- **JDK 17**（兼容 JDK 8 / 11）+ **Maven 3.8+**
-- **MySQL 8.0+**（与 [`wallet-central`](https://github.com/dhlyf666666/wallet-central) 共用同一个 `manage` 数据库）
+### 1. 基础环境要求
+- **JDK 17**（向下兼容 JDK 8 / 11）与 **Maven 3.8+**
+- **MySQL 8.0+**（与 [`wallet-central`](https://github.com/dhlyf666666/wallet-central) 共享 `manage` 数据库）
 - **Redis 6.2+**
 
-### 第 2 步：导入数据库表（按顺序执行）
+### 2. 初始化共享数据库 Schema
 
 ```bash
 mysql -h 127.0.0.1 -u root -p -e "CREATE DATABASE IF NOT EXISTS manage DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
@@ -126,19 +126,19 @@ mysql -h 127.0.0.1 -u root -p manage < sql/wallet_menu_dict.sql
 mysql -h 127.0.0.1 -u root -p manage < ../wallet-central/manage_init.sql
 ```
 
-### 第 3 步：打包并启动（默认 `8080` 端口）
+### 3. 编译打包与启动（默认端口 `8080`）
 
 ```bash
 mvn clean package -DskipTests
 
 java -jar ruoyi-admin/target/ruoyi-admin.jar \
-  --spring.datasource.druid.master.password="你的MySQL密码" \
-  --token.secret="换成你自己随机生成的32位以上JWT密钥" \
+  --spring.datasource.druid.master.password="${WALLET_DB_PASSWORD}" \
+  --token.secret="${WALLET_ADMIN_JWT_SECRET}" \
   --wallet.cold.url="http://127.0.0.1:8099" \
-  --wallet.cold.admin-token="与冷钱包一致的COLD_ADMIN_TOKEN"
+  --wallet.cold.admin-token="${COLD_ADMIN_TOKEN}"
 ```
 
-启动后配合前端网页 **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** 打开即可登录（初始账号 `admin` / `admin123`，上线请第一时间修改密码）。
+服务启动后搭配可视化前端 **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** 访问（初始管理员账户 `admin` / `admin123`，生产部署请立即更新默认口令与 JWT 签名密钥）。
 
 ---
 

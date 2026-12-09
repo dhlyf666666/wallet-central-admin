@@ -90,22 +90,22 @@ Pre-seeded with the full `chain` dictionary and RBAC menu tree in [`sql/wallet_m
 
 ---
 
-## REST API Reference (Plain-English Overview)
+## REST API & RBAC Permission Matrix
 
-| Module | Endpoint Prefix | Permission Prefix | What It Does |
+| Module | Endpoint Prefix | Permission Prefix | Responsibilities |
 | --- | --- | --- | --- |
-| **Custody Accounts** | `/wallet/account` | `wallet:account:*` | Check un-swept balances per deposit address & export Excel audit sheets |
-| **Deposit Addresses** | `/wallet/address` | `wallet:address:*` | View cold-allocated public deposit addresses & HD paths (100% zero private keys in DB) |
-| **Coins & Contracts** | `/wallet/coin` | `wallet:coin:*` | Add/edit native coins (`main`) & token contracts (`token`), decimals, confirmations & sweep thresholds live |
-| **On-Chain Deposits** | `/wallet/deposit` | `wallet:deposit:*` | Search deposit tx hashes, block numbers, amounts & sweep status |
-| **Withdrawals** | `/wallet/withdraw` | `wallet:withdraw:*` | Track payout progress (`SAVED -> PENDING -> HASHED -> PUSHED`) & cancel stuck orders |
-| **Auto-Sweeping** | `/wallet/collect` | `wallet:collect:*` | View automatic consolidation transfers from user deposit addresses to your cold wallet |
-| **Ledger Transactions** | `/wallet/transaction` | `wallet:transaction:*` | Audit every deposit credit & sweep debit with network fees |
-| **Gas Top-Ups** | `/wallet/transfer` | `wallet:transfer:*` | Audit native gas automatically sent from hot wallets to token deposit addresses |
-| **Webhook Notifications** | `/wallet/notify` | `wallet:notify:*` | Inspect deposit webhook delivery status & trigger one-click manual retry |
-| **Multi-Sig Governance** | `/wallet/multisig` | `wallet:address:*` / `admin` | Inspect/switch cold wallet 3-mode multi-sig (`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`), approve proposals & check MPC shards |
+| **Custody Accounts** | `/wallet/account` | `wallet:account:*` | Sub-account balance auditing, multi-chain filtering & financial Excel export |
+| **Deposit Addresses** | `/wallet/address` | `wallet:address:*` | Audit cold-wallet derived public deposit addresses, HD paths & key fingerprints (100% zero private keys in DB) |
+| **Coins & Contracts** | `/wallet/coin` | `wallet:coin:*` | Live configuration of native coins (`main`) & token contracts (`token`), decimals, confirmations & sweep thresholds |
+| **On-Chain Deposits** | `/wallet/deposit` | `wallet:deposit:*` | Search deposit tx hashes, block heights, amounts, crediting & consolidation status |
+| **Withdrawals** | `/wallet/withdraw` | `wallet:withdraw:*` | Monitor withdrawal clearing FSM (`SAVED → PENDING → HASHED → PUSHED`) & trigger manual cancellation on anomalies |
+| **Fund Consolidation** | `/wallet/collect` | `wallet:collect:*` | Audit automated consolidation transfers from deposit sub-accounts to your cold wallet |
+| **Ledger Transactions** | `/wallet/transaction` | `wallet:transaction:*` | Reconcile double-entry sub-account balance mutations & network fees |
+| **Gas Sponsorship** | `/wallet/transfer` | `wallet:transfer:*` | Audit native gas sponsorship dispatched from hot wallets to token deposit accounts |
+| **Webhook Notifications** | `/wallet/notify` | `wallet:notify:*` | Monitor `DepositArrivalHook` delivery responses, retry counts & manual replay |
+| **Multi-Sig Governance** | `/wallet/multisig` | `wallet:address:*` / `admin` | Inspect/update cold wallet 3-mode multi-sig policies (`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`), approve proposals & monitor MPC shards |
 
-> For complete curl examples and integration steps, see **[📘 Full API Guide (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** and **[🚀 Step-by-Step Deployment Guide (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**.
+> For full endpoint contracts and production deployment steps, refer to **[📘 API Reference & Integration Manual (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** and **[🚀 Deployment & Operations Guide (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**.
 
 ---
 
