@@ -2,14 +2,13 @@ package com.ruoyi.system.domain;
 
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
- * 托管充值地址对象 address（已移除 privateKey 的 JSON 序列化与 Excel 导出暴露）
+ * 托管充值地址对象 address（零私钥架构：仅存储公开地址、BIP-44/SLIP-0010 派生路径与公钥指纹）
  */
 public class Address extends BaseEntity
 {
@@ -18,13 +17,17 @@ public class Address extends BaseEntity
     /** id */
     private Long id;
 
-    /** 地址 */
-    @Excel(name = "地址")
+    /** 链上公开地址 */
+    @Excel(name = "公开地址")
     private String address;
 
-    /** 私钥（严禁通过管理端 JSON 或 Excel 暴露） */
-    @JsonIgnore
-    private String privateKey;
+    /** BIP-44 / SLIP-0010 HD 派生路径 */
+    @Excel(name = "HD 派生路径")
+    private String hdPath;
+
+    /** 公钥 SHA-256 指纹 */
+    @Excel(name = "公钥指纹")
+    private String keyFingerprint;
 
     /** 创建时间 */
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -40,73 +43,34 @@ public class Address extends BaseEntity
     @Excel(name = "主链类型")
     private String chainType;
 
-    public void setId(Long id)
-    {
-        this.id = id;
-    }
+    public void setId(Long id) { this.id = id; }
+    public Long getId() { return id; }
 
-    public Long getId()
-    {
-        return id;
-    }
+    public void setAddress(String address) { this.address = address; }
+    public String getAddress() { return address; }
 
-    public void setAddress(String address)
-    {
-        this.address = address;
-    }
+    public void setHdPath(String hdPath) { this.hdPath = hdPath; }
+    public String getHdPath() { return hdPath; }
 
-    public String getAddress()
-    {
-        return address;
-    }
+    public void setKeyFingerprint(String keyFingerprint) { this.keyFingerprint = keyFingerprint; }
+    public String getKeyFingerprint() { return keyFingerprint; }
 
-    public void setPrivateKey(String privateKey)
-    {
-        this.privateKey = privateKey;
-    }
+    public void setCtime(Date ctime) { this.ctime = ctime; }
+    public Date getCtime() { return ctime; }
 
-    @JsonIgnore
-    public String getPrivateKey()
-    {
-        return privateKey;
-    }
+    public void setMtime(Date mtime) { this.mtime = mtime; }
+    public Date getMtime() { return mtime; }
 
-    public void setCtime(Date ctime)
-    {
-        this.ctime = ctime;
-    }
-
-    public Date getCtime()
-    {
-        return ctime;
-    }
-
-    public void setMtime(Date mtime)
-    {
-        this.mtime = mtime;
-    }
-
-    public Date getMtime()
-    {
-        return mtime;
-    }
-
-    public void setChainType(String chainType)
-    {
-        this.chainType = chainType;
-    }
-
-    public String getChainType()
-    {
-        return chainType;
-    }
+    public void setChainType(String chainType) { this.chainType = chainType; }
+    public String getChainType() { return chainType; }
 
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
             .append("address", getAddress())
-            .append("privateKey", "[REDACTED]")
+            .append("hdPath", getHdPath())
+            .append("keyFingerprint", getKeyFingerprint())
             .append("ctime", getCtime())
             .append("mtime", getMtime())
             .append("chainType", getChainType())

@@ -70,25 +70,24 @@ public class AddressController extends BaseController
     }
 
     /**
-     * 新增地址（安全限制：托管地址必须由冷钱包服务 /cold/address/allocate 派生加密入库）
+     * 新增地址（安全限制：托管地址必须由冷钱包服务 /cold/address/allocate 按 BIP-44/SLIP-0010 派生）
      */
     @PreAuthorize("@ss.hasPermi('wallet:address:add')")
     @Log(title = "地址", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody Address address)
     {
-        return error("安全策略限制：禁止在管理后台手工录入私钥，请调用冷钱包 /cold/address/allocate 接口派生加密地址");
+        return error("安全策略限制：托管地址统一由冷库 Keystore V3 (/cold/address/allocate) 按 BIP-44/SLIP-0010 确定性派生");
     }
 
     /**
-     * 修改地址（仅允许维护元数据，禁止覆盖私钥）
+     * 修改地址元数据
      */
     @PreAuthorize("@ss.hasPermi('wallet:address:edit')")
     @Log(title = "地址", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody Address address)
     {
-        address.setPrivateKey(null);
         return toAjax(addressService.updateAddress(address));
     }
 
