@@ -99,11 +99,11 @@ Pre-seeded with the full `chain` dictionary and RBAC menu tree in [`sql/wallet_m
 | **Coins & Contracts** | `/wallet/coin` | `wallet:coin:*` | Add/edit native coins (`main`) & token contracts (`token`), decimals, confirmations & sweep thresholds live |
 | **On-Chain Deposits** | `/wallet/deposit` | `wallet:deposit:*` | Search deposit tx hashes, block numbers, amounts & sweep status |
 | **Withdrawals** | `/wallet/withdraw` | `wallet:withdraw:*` | Track payout progress (`SAVED -> PENDING -> HASHED -> PUSHED`) & cancel stuck orders |
-| **Auto-Sweeping** | `/wallet/collect` | `wallet:collect:*` | View automatic consolidation transfers from user deposit addresses to cold storage |
+| **Auto-Sweeping** | `/wallet/collect` | `wallet:collect:*` | View automatic consolidation transfers from user deposit addresses to your cold wallet |
 | **Ledger Transactions** | `/wallet/transaction` | `wallet:transaction:*` | Audit every deposit credit & sweep debit with network fees |
 | **Gas Top-Ups** | `/wallet/transfer` | `wallet:transfer:*` | Audit native gas automatically sent from hot wallets to token deposit addresses |
 | **Webhook Notifications** | `/wallet/notify` | `wallet:notify:*` | Inspect deposit webhook delivery status & trigger one-click manual retry |
-| **Multi-Sig Governance** | `/wallet/multisig` | `wallet:address:*` / `admin` | Inspect/switch cold vault 3-mode multi-sig (`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`), approve proposals & check MPC shards |
+| **Multi-Sig Governance** | `/wallet/multisig` | `wallet:address:*` / `admin` | Inspect/switch cold wallet 3-mode multi-sig (`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`), approve proposals & check MPC shards |
 
 > For complete curl examples and integration steps, see **[📘 Full API Guide (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** and **[🚀 Step-by-Step Deployment Guide (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**.
 

@@ -98,11 +98,11 @@
 | **币种合约** | `/wallet/coin` | `wallet:coin:*` | **免重启加新币**：配置各链原生币（`main`）与代币合约（`token`）、精度、确认数及满多少自动归集 |
 | **充值记录** | `/wallet/deposit` | `wallet:deposit:*` | 查每笔充币的链上交易哈希、金额、区块高度以及是否已归集 |
 | **提现记录** | `/wallet/withdraw` | `wallet:withdraw:*` | 看提现单走到哪一步（待处理 / 上链中 / 已上链 / 已通知上游），支持异常单人工取消退回 |
-| **归集记录** | `/wallet/collect` | `wallet:collect:*` | 查看系统自动把零散充值地址资金汇总到总冷库的交易记录 |
+| **归集记录** | `/wallet/collect` | `wallet:collect:*` | 查看系统自动把零散充值地址资金汇总到冷钱包的交易记录 |
 | **账户流水** | `/wallet/transaction` | `wallet:transaction:*` | 核对每笔“充值加钱”和“归集扣钱”的会计明细与链上手续费 |
 | **手续费转账** | `/wallet/transfer` | `wallet:transfer:*` | 查看热钱包给缺路费的代币地址自动打过多少主链币 Gas |
 | **回调通知** | `/wallet/notify` | `wallet:notify:*` | 查看发给上游业务的充值通知有没有成功，失败可一键点重推 |
-| **多签治理** | `/wallet/multisig` | `wallet:address:*` / `admin` | 查看与切换冷库 3 种多签模式（审批多签 / 链上原生多签 / MPC）、审批提现提案与查看分片状态 |
+| **多签治理** | `/wallet/multisig` | `wallet:address:*` / `admin` | 查看与切换冷钱包 3 种多签模式（审批多签 / 链上原生多签 / MPC）、审批提现提案与查看分片状态 |
 
 > 完整的全栈接口调用示例详见核心仓库：**[📘 接口与业务对接全手册 (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** · **[🚀 手把手保姆级部署手册 (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**
 

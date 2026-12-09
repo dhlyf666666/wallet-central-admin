@@ -27,7 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * 多签与门限托管治理控制器（对接冷库 POLICY_QUORUM / ONCHAIN_MULTISIG / TSS_MPC 三种多签模式）
+ * 多签与门限托管治理控制器（对接冷钱包 POLICY_QUORUM / ONCHAIN_MULTISIG / TSS_MPC 三种多签模式）
  */
 @RestController
 @RequestMapping("/wallet/multisig")
@@ -146,11 +146,11 @@ public class MultisigCustodyController extends BaseController
                 return success(resp.get("data"));
             }
             return error(resp != null && resp.getString("message") != null
-                    ? resp.getString("message") : ("冷库多签服务响应异常 HTTP " + status));
+                    ? resp.getString("message") : ("冷钱包多签服务响应异常 HTTP " + status));
         }
         catch (Exception e)
         {
-            return error("连接冷库多签治理接口失败: " + e.getMessage());
+            return error("连接冷钱包多签治理接口失败: " + e.getMessage());
         }
         finally
         {

@@ -77,7 +77,7 @@ public class AddressController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody Address address)
     {
-        return error("安全策略限制：托管地址统一由冷库 Keystore V3 (/cold/address/allocate) 按 BIP-44/SLIP-0010 确定性派生");
+        return error("安全策略限制：托管地址统一由冷钱包 Keystore V3 (/cold/address/allocate) 按 BIP-44/SLIP-0010 确定性派生");
     }
 
     /**
