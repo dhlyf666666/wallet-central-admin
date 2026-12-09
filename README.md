@@ -90,53 +90,56 @@ Pre-seeded with the full `chain` dictionary and RBAC menu tree in [`sql/wallet_m
 
 ---
 
-## REST API & Permission Matrix
+## REST API Reference (Plain-English Overview)
 
-| Module | Endpoint Prefix | Permission Prefix | Responsibilities |
+| Module | Endpoint Prefix | Permission Prefix | What It Does |
 | --- | --- | --- | --- |
-| **Custody Accounts** | `/wallet/account` | `wallet:account:*` | Sub-account balance inspection, multi-chain filtering & Excel export |
-| **Deposit Addresses** | `/wallet/address` | `wallet:address:*` | Audit cold-generated deposit address pools across 18 mainnets |
-| **Coins & Contracts** | `/wallet/coin` | `wallet:coin:*` | Manage native coins (`main`) & token contracts (`token`), decimals, confirmations & min sweep amounts |
-| **On-Chain Deposits** | `/wallet/deposit` | `wallet:deposit:*` | Search deposit tx hashes, block heights, amounts, crediting & sweep status |
-| **Withdrawals** | `/wallet/withdraw` | `wallet:withdraw:*` | Monitor withdrawal clearing FSM & trigger manual cancellation on anomalies |
-| **Auto-Sweeping** | `/wallet/collect` | `wallet:collect:*` | Audit on-chain consolidation transfers from deposit accounts to cold treasury |
-| **Ledger Transactions** | `/wallet/transaction` | `wallet:transaction:*` | Reconcile double-entry sub-account balance mutations & network fees |
-| **Gas Top-Ups** | `/wallet/transfer` | `wallet:transfer:*` | Audit native gas sponsorship sent from hot wallets to token deposit accounts |
-| **Webhook Notifications** | `/wallet/notify` | `wallet:notify:*` | Monitor `DepositArrivalHook` delivery responses, retry counts & manual replay |
+| **Custody Accounts** | `/wallet/account` | `wallet:account:*` | Check un-swept balances per deposit address & export Excel audit sheets |
+| **Deposit Addresses** | `/wallet/address` | `wallet:address:*` | View cold-allocated public deposit addresses & HD paths (100% zero private keys in DB) |
+| **Coins & Contracts** | `/wallet/coin` | `wallet:coin:*` | Add/edit native coins (`main`) & token contracts (`token`), decimals, confirmations & sweep thresholds live |
+| **On-Chain Deposits** | `/wallet/deposit` | `wallet:deposit:*` | Search deposit tx hashes, block numbers, amounts & sweep status |
+| **Withdrawals** | `/wallet/withdraw` | `wallet:withdraw:*` | Track payout progress (`SAVED -> PENDING -> HASHED -> PUSHED`) & cancel stuck orders |
+| **Auto-Sweeping** | `/wallet/collect` | `wallet:collect:*` | View automatic consolidation transfers from user deposit addresses to cold storage |
+| **Ledger Transactions** | `/wallet/transaction` | `wallet:transaction:*` | Audit every deposit credit & sweep debit with network fees |
+| **Gas Top-Ups** | `/wallet/transfer` | `wallet:transfer:*` | Audit native gas automatically sent from hot wallets to token deposit addresses |
+| **Webhook Notifications** | `/wallet/notify` | `wallet:notify:*` | Inspect deposit webhook delivery status & trigger one-click manual retry |
+| **Multi-Sig Governance** | `/wallet/multisig` | `wallet:address:*` / `admin` | Inspect/switch cold vault 3-mode multi-sig (`POLICY_QUORUM` / `ONCHAIN_MULTISIG` / `TSS_MPC`), approve proposals & check MPC shards |
+
+> For complete curl examples and integration steps, see **[📘 Full API Guide (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** and **[🚀 Step-by-Step Deployment Guide (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**.
 
 ---
 
-## Quick Start
+## 3-Step Quick Start
 
-### 1. Prerequisites
-
+### Step 1: Prerequisites
 - **JDK 17** (compatible with JDK 8 / 11) & **Maven 3.8+**
-- **MySQL 8.0+** (shared `manage` schema with [`wallet-central`](https://github.com/dhlyf666666/wallet-central))
+- **MySQL 8.0+** (shares the `manage` database with [`wallet-central`](https://github.com/dhlyf666666/wallet-central))
 - **Redis 6.2+**
 
-### 2. Initialize Shared Database
+### Step 2: Import Database Tables (in Order)
 
 ```bash
 mysql -h 127.0.0.1 -u root -p -e "CREATE DATABASE IF NOT EXISTS manage DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
 
-# 1. Import RBAC tables, Quartz tables, and 18-chain wallet menu & dictionary
 mysql -h 127.0.0.1 -u root -p manage < sql/ry_20240629.sql
 mysql -h 127.0.0.1 -u root -p manage < sql/quartz.sql
 mysql -h 127.0.0.1 -u root -p manage < sql/wallet_menu_dict.sql
-
-# 2. Import core financial tables & 18 mainnet coins (from wallet-central)
 mysql -h 127.0.0.1 -u root -p manage < ../wallet-central/manage_init.sql
 ```
 
-### 3. Build & Run
+### Step 3: Build & Launch (Default Port `8080`)
 
-1. Configure MySQL in `ruoyi-admin/src/main/resources/application-druid.yml` and Redis / `token.secret` in `application.yml` (**always rotate `token.secret` in production**).
-2. Package and launch:
-   ```bash
-   mvn clean package -DskipTests
-   java -jar ruoyi-admin/target/ruoyi-admin.jar
-   ```
-3. Listens on port `8080` by default. Pair with **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** (default credentials: `admin` / `admin123` — change immediately in production).
+```bash
+mvn clean package -DskipTests
+
+java -jar ruoyi-admin/target/ruoyi-admin.jar \
+  --spring.datasource.druid.master.password="YOUR_MYSQL_PASSWORD" \
+  --token.secret="REPLACE_WITH_RANDOM_32_CHAR_JWT_SECRET" \
+  --wallet.cold.url="http://127.0.0.1:8099" \
+  --wallet.cold.admin-token="SAME_COLD_ADMIN_TOKEN_AS_WALLET_COLD"
+```
+
+Pair with **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** to log in (initial account: `admin` / `admin123` — change immediately in production).
 
 ---
 

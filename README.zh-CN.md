@@ -89,31 +89,33 @@
 
 ---
 
-## 钱包业务接口与权限矩阵
+## 后台业务接口一览（通俗说明）
 
-| 业务模块 | REST 接口前缀 | 权限标识前缀 | 核心职责 |
+| 业务模块 | 接口路径 | 权限前缀 | 用来干什么？ |
 | --- | --- | --- | --- |
-| **钱包账户** | `/wallet/account` | `wallet:account:*` | 查看各公链充值地址分户实时余额与资产分布，支持多条件筛选与导出 |
-| **充值地址** | `/wallet/address` | `wallet:address:*` | 审计冷钱包派生分配的 18 条公链托管地址池记录（自动屏蔽底层密文私钥） |
-| **币种合约** | `/wallet/coin` | `wallet:coin:*` | 维护主链原生币（`main`）与合约代币（`token`）合约地址、精度、确认数及归集阈值 |
-| **充值记录** | `/wallet/deposit` | `wallet:deposit:*` | 追踪链上充值交易哈希、区块高度、到账金额、入账状态与是否已归集 |
-| **提现记录** | `/wallet/withdraw` | `wallet:withdraw:*` | 监控提现拉取、冷签广播、哈希回推全状态流转，支持异常单人工干预与撤销 |
-| **归集记录** | `/wallet/collect` | `wallet:collect:*` | 审计碎片充值账户向冷钱包归集地址的链上资金汇总哈希与金额 |
-| **账户流水** | `/wallet/transaction` | `wallet:transaction:*` | 核对每笔充值（`deposit`）与归集（`collect`）引起的分户账变明细及手续费 |
-| **手续费转账** | `/wallet/transfer` | `wallet:transfer:*` | 监控热钱包为代币归集地址自动派发的主链 Gas 转账台账 |
-| **回调通知** | `/wallet/notify` | `wallet:notify:*` | 审计充值到账钩子（`DepositArrivalHook`）投递响应报文、重试次数与状态重置 |
+| **钱包账户** | `/wallet/account` | `wallet:account:*` | 查看每个充值地址里还没归集走的余额，支持筛选与一键导出财务 Excel |
+| **充值地址** | `/wallet/address` | `wallet:address:*` | 查看冷钱包分配给用户的 18 链公开地址与派生路径（数据库 100% 零私钥） |
+| **币种合约** | `/wallet/coin` | `wallet:coin:*` | **免重启加新币**：配置各链原生币（`main`）与代币合约（`token`）、精度、确认数及满多少自动归集 |
+| **充值记录** | `/wallet/deposit` | `wallet:deposit:*` | 查每笔充币的链上交易哈希、金额、区块高度以及是否已归集 |
+| **提现记录** | `/wallet/withdraw` | `wallet:withdraw:*` | 看提现单走到哪一步（待处理 / 上链中 / 已上链 / 已通知上游），支持异常单人工取消退回 |
+| **归集记录** | `/wallet/collect` | `wallet:collect:*` | 查看系统自动把零散充值地址资金汇总到总冷库的交易记录 |
+| **账户流水** | `/wallet/transaction` | `wallet:transaction:*` | 核对每笔“充值加钱”和“归集扣钱”的会计明细与链上手续费 |
+| **手续费转账** | `/wallet/transfer` | `wallet:transfer:*` | 查看热钱包给缺路费的代币地址自动打过多少主链币 Gas |
+| **回调通知** | `/wallet/notify` | `wallet:notify:*` | 查看发给上游业务的充值通知有没有成功，失败可一键点重推 |
+| **多签治理** | `/wallet/multisig` | `wallet:address:*` / `admin` | 查看与切换冷库 3 种多签模式（审批多签 / 链上原生多签 / MPC）、审批提现提案与查看分片状态 |
+
+> 完整的全栈接口调用示例详见核心仓库：**[📘 接口与业务对接全手册 (API.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/API.md)** · **[🚀 手把手保姆级部署手册 (DEPLOYMENT.md)](https://github.com/dhlyf666666/wallet-central/blob/main/docs/DEPLOYMENT.md)**
 
 ---
 
-## 快速部署启动
+## 3 步快速启动
 
-### 1. 环境准备
-
-- **JDK 17**（向下兼容 JDK 8 / 11）与 **Maven 3.8+**
-- **MySQL 8.0+**（与 [`wallet-central`](https://github.com/dhlyf666666/wallet-central) 共享 `manage` 数据库）
+### 第 1 步：准备环境
+- **JDK 17**（兼容 JDK 8 / 11）+ **Maven 3.8+**
+- **MySQL 8.0+**（与 [`wallet-central`](https://github.com/dhlyf666666/wallet-central) 共用同一个 `manage` 数据库）
 - **Redis 6.2+**
 
-### 2. 初始化共享数据库
+### 第 2 步：导入数据库表（按顺序执行）
 
 ```bash
 mysql -h 127.0.0.1 -u root -p -e "CREATE DATABASE IF NOT EXISTS manage DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
@@ -124,14 +126,19 @@ mysql -h 127.0.0.1 -u root -p manage < sql/wallet_menu_dict.sql
 mysql -h 127.0.0.1 -u root -p manage < ../wallet-central/manage_init.sql
 ```
 
-### 3. 编译并运行
+### 第 3 步：打包并启动（默认 `8080` 端口）
 
 ```bash
 mvn clean package -DskipTests
-java -jar ruoyi-admin/target/ruoyi-admin.jar
+
+java -jar ruoyi-admin/target/ruoyi-admin.jar \
+  --spring.datasource.druid.master.password="你的MySQL密码" \
+  --token.secret="换成你自己随机生成的32位以上JWT密钥" \
+  --wallet.cold.url="http://127.0.0.1:8099" \
+  --wallet.cold.admin-token="与冷钱包一致的COLD_ADMIN_TOKEN"
 ```
 
-服务默认监听 `8080` 端口，搭配前端 **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** 登录即可使用（初始账号 `admin` / `admin123`，生产上线请立即修改密码与 `token.secret`）。
+启动后配合前端网页 **[wallet-central-admin-vue](https://github.com/dhlyf666666/wallet-central-admin-vue)** 打开即可登录（初始账号 `admin` / `admin123`，上线请第一时间修改密码）。
 
 ---
 
