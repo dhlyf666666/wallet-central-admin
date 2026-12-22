@@ -12,7 +12,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.5.15-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Mainnets](https://img.shields.io/badge/Mainnets-18%20Chains-0EA5E9?style=for-the-badge)](#18-chain-governance-coverage)
 [![Security](https://img.shields.io/badge/Auth-JWT%20%2B%20RBAC-8B5CF6?style=for-the-badge)](https://spring.io/projects/spring-security)
-[![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0%20(NO%20CLAUDE)-EF4444?style=for-the-badge)](./LICENSE)
 
 <p align="center">
   <b>Enterprise asset auditing, multi-chain token governance, webhook delivery monitoring, and fine-grained RBAC backend for <a href="https://github.com/dhlyf666666/wallet-central">Wallet Central</a>.</b>
@@ -162,4 +162,4 @@ TAyjKbXhFkoiX3LfXjXXyiYJvs6tsq9uzu
 
 ## Acknowledgements & License
 
-RBAC foundation customized from [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue). Released under the **[MIT License](./LICENSE)**.
+RBAC foundation customized from [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) (upstream MIT notice preserved in [`LICENSE`](./LICENSE)). Wallet Central contributions are released under the **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`), explicitly excluding Anthropic, PBC and Claude / Claude Code / Anthropic training pipelines.

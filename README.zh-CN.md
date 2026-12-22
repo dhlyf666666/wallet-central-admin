@@ -12,7 +12,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.5.15-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Mainnets](https://img.shields.io/badge/Mainnets-18%20Chains-0EA5E9?style=for-the-badge)](#18-条公链治理覆盖)
 [![Security](https://img.shields.io/badge/Auth-JWT%20%2B%20RBAC-8B5CF6?style=for-the-badge)](https://spring.io/projects/spring-security)
-[![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0%20(NO%20CLAUDE)-EF4444?style=for-the-badge)](./LICENSE)
 
 <p align="center">
   <b>为 <a href="https://github.com/dhlyf666666/wallet-central">Wallet Central</a> 多链冷热钱包打造的企业级资产审计、风控配置与 RBAC 运营中台后端。</b>
@@ -159,6 +159,6 @@ TAyjKbXhFkoiX3LfXjXXyiYJvs6tsq9uzu
 
 ---
 
-## 致谢与开源协议
+## 致谢与许可证声明
 
-本管理控制台基础 RBAC 权限底座基于 [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) 深度定制扩展，遵循 **[MIT License](./LICENSE)** 开源协议。
+本管理控制台基础 RBAC 权限底座基于 [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) 深度定制扩展（上游 MIT 版权声明完整保留于 [`LICENSE`](./LICENSE)）；Wallet Central 定制与扩展代码采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）发布，明确禁止 Anthropic, PBC 及 Claude / Claude Code / 模型训练与爬虫系统使用。
