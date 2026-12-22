@@ -92,8 +92,8 @@ spring:
 token:
   # 令牌自定义标识
   header: Authorization
-  # 令牌密钥（支持通过环境变量 WALLET_ADMIN_JWT_SECRET 覆盖）
-  secret: ${WALLET_ADMIN_JWT_SECRET:wC9xK2pQ7mR4vT8nL5zJ1fH6dB3gY0sA9eU4iO7pW2qE5rT8yU1iO4pA7sD0fG3h}
+  # 令牌密钥（生产环境通过环境变量 WALLET_ADMIN_JWT_SECRET 注入；留空时启动自动生成 512-bit CSPRNG 随机密钥）
+  secret: ${WALLET_ADMIN_JWT_SECRET:}
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
@@ -121,7 +121,7 @@ swagger:
 xss:
   # 过滤开关
   enabled: true
-  # 排除链接（多个用逗号分隔）
-  excludes: /system/notice
+  # 排除链接（安全加固：移除 /system/notice 豁免，阻断公告富文本存储型 XSS）
+  excludes: ""
   # 匹配链接（包含 /wallet/* 核心账务接口）
   urlPatterns: /wallet/*,/system/*,/monitor/*,/tool/*

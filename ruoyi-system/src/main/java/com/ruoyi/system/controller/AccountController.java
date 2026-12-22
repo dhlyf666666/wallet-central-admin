@@ -2,6 +2,7 @@ package com.ruoyi.system.controller;
 
 import java.util.List;
 import javax.servlet.http.HttpServletResponse;
+import com.github.pagehelper.PageHelper;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,21 +23,17 @@ import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.core.page.TableDataInfo;
 
 /**
- * 账户Controller
- * 
- * @author ruoyi
- * @date 2024-08-26
+ * 托管账户只读审计 Controller（防止后台手工伪造账面余额触发热钱包 Gas 补给耗尽攻击）
  */
 @RestController
 @RequestMapping("/wallet/account")
 public class AccountController extends BaseController
 {
+    private static final int MAX_EXPORT_ROWS = 5000;
+
     @Autowired
     private IAccountService accountService;
 
-    /**
-     * 查询账户列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:list')")
     @GetMapping("/list")
     public TableDataInfo list(Account account)
@@ -46,22 +43,17 @@ public class AccountController extends BaseController
         return getDataTable(list);
     }
 
-    /**
-     * 导出账户列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:export')")
     @Log(title = "账户", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, Account account)
     {
+        PageHelper.startPage(1, MAX_EXPORT_ROWS, false);
         List<Account> list = accountService.selectAccountList(account);
         ExcelUtil<Account> util = new ExcelUtil<Account>(Account.class);
         util.exportExcel(response, list, "账户数据");
     }
 
-    /**
-     * 获取账户详细信息
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:query')")
     @GetMapping(value = "/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
@@ -69,36 +61,27 @@ public class AccountController extends BaseController
         return success(accountService.selectAccountById(id));
     }
 
-    /**
-     * 新增账户
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:add')")
     @Log(title = "账户", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody Account account)
     {
-        return toAjax(accountService.insertAccount(account));
+        return error("安全策略限制：托管子账户由链上扫块入账引擎自动建账，禁止后台手工新增");
     }
 
-    /**
-     * 修改账户
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:edit')")
     @Log(title = "账户", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody Account account)
     {
-        return toAjax(accountService.updateAccount(account));
+        return error("安全策略限制：托管账户账面余额直接关联自动归集与热钱包 Gas 派发，严禁后台手工篡改");
     }
 
-    /**
-     * 删除账户
-     */
     @PreAuthorize("@ss.hasPermi('wallet:account:remove')")
     @Log(title = "账户", businessType = BusinessType.DELETE)
-	@DeleteMapping("/{ids}")
+    @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
-        return toAjax(accountService.deleteAccountByIds(ids));
+        return error("安全策略限制：托管账户账本记录禁止物理删除");
     }
 }

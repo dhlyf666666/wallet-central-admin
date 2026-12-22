@@ -50,6 +50,9 @@ public class GenController extends BaseController
     @Autowired
     private IGenTableColumnService genTableColumnService;
 
+    @org.springframework.beans.factory.annotation.Value("${ruoyi.generator.enabled:false}")
+    private boolean generatorEnabled;
+
     /**
      * 查询代码生成列表
      */
@@ -128,6 +131,10 @@ public class GenController extends BaseController
     @PostMapping("/createTable")
     public AjaxResult createTableSave(String sql)
     {
+        if (!generatorEnabled)
+        {
+            return AjaxResult.error("安全策略限制：生产环境默认禁用在线 DDL 建表接口（ruoyi.generator.enabled=false）");
+        }
         try
         {
             SqlUtil.filterKeyword(sql);
@@ -165,6 +172,10 @@ public class GenController extends BaseController
     @PutMapping
     public AjaxResult editSave(@Validated @RequestBody GenTable genTable)
     {
+        if (!generatorEnabled)
+        {
+            return error("安全策略限制：生产环境默认禁用在线代码生成器");
+        }
         genTableService.validateEdit(genTable);
         genTableService.updateGenTable(genTable);
         return success();
@@ -178,6 +189,10 @@ public class GenController extends BaseController
     @DeleteMapping("/{tableIds}")
     public AjaxResult remove(@PathVariable Long[] tableIds)
     {
+        if (!generatorEnabled)
+        {
+            return error("安全策略限制：生产环境默认禁用在线代码生成器");
+        }
         genTableService.deleteGenTableByIds(tableIds);
         return success();
     }
@@ -189,6 +204,10 @@ public class GenController extends BaseController
     @GetMapping("/preview/{tableId}")
     public AjaxResult preview(@PathVariable("tableId") Long tableId) throws IOException
     {
+        if (!generatorEnabled)
+        {
+            return error("安全策略限制：生产环境默认禁用在线代码生成器");
+        }
         Map<String, String> dataMap = genTableService.previewCode(tableId);
         return success(dataMap);
     }
@@ -201,6 +220,11 @@ public class GenController extends BaseController
     @GetMapping("/download/{tableName}")
     public void download(HttpServletResponse response, @PathVariable("tableName") String tableName) throws IOException
     {
+        if (!generatorEnabled)
+        {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Generator disabled");
+            return;
+        }
         byte[] data = genTableService.downloadCode(tableName);
         genCode(response, data);
     }
@@ -213,6 +237,10 @@ public class GenController extends BaseController
     @GetMapping("/genCode/{tableName}")
     public AjaxResult genCode(@PathVariable("tableName") String tableName)
     {
+        if (!generatorEnabled)
+        {
+            return error("安全策略限制：生产环境禁止向服务器磁盘写入生成代码");
+        }
         genTableService.generatorCode(tableName);
         return success();
     }
@@ -225,6 +253,10 @@ public class GenController extends BaseController
     @GetMapping("/synchDb/{tableName}")
     public AjaxResult synchDb(@PathVariable("tableName") String tableName)
     {
+        if (!generatorEnabled)
+        {
+            return error("安全策略限制：生产环境默认禁用在线代码生成器");
+        }
         genTableService.synchDb(tableName);
         return success();
     }
@@ -237,6 +269,11 @@ public class GenController extends BaseController
     @GetMapping("/batchGenCode")
     public void batchGenCode(HttpServletResponse response, String tables) throws IOException
     {
+        if (!generatorEnabled)
+        {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Generator disabled");
+            return;
+        }
         String[] tableNames = Convert.toStrArray(tables);
         byte[] data = genTableService.downloadCode(tableNames);
         genCode(response, data);
@@ -248,7 +285,6 @@ public class GenController extends BaseController
     private void genCode(HttpServletResponse response, byte[] data) throws IOException
     {
         response.reset();
-        response.addHeader("Access-Control-Allow-Origin", "*");
         response.addHeader("Access-Control-Expose-Headers", "Content-Disposition");
         response.setHeader("Content-Disposition", "attachment; filename=\"ruoyi.zip\"");
         response.addHeader("Content-Length", "" + data.length);

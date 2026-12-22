@@ -19,15 +19,14 @@ public class Md5Utils
         MessageDigest algorithm;
         try
         {
-            algorithm = MessageDigest.getInstance("MD5");
+            algorithm = MessageDigest.getInstance("SHA-256");
             algorithm.reset();
-            algorithm.update(s.getBytes("UTF-8"));
-            byte[] messageDigest = algorithm.digest();
-            return messageDigest;
+            algorithm.update(s.getBytes(StandardCharsets.UTF_8));
+            return algorithm.digest();
         }
         catch (Exception e)
         {
-            log.error("MD5 Error...", e);
+            log.error("SHA-256 Digest Error...", e);
         }
         return null;
     }

@@ -2,6 +2,7 @@ package com.ruoyi.system.controller;
 
 import java.util.List;
 import javax.servlet.http.HttpServletResponse;
+import com.github.pagehelper.PageHelper;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,21 +23,17 @@ import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.core.page.TableDataInfo;
 
 /**
- * 充值Controller
- * 
- * @author ruoyi
- * @date 2024-08-26
+ * 充值流水只读审计 Controller（链上客观入账凭证不可由后台手工伪造、篡改或物理删除）
  */
 @RestController
 @RequestMapping("/wallet/deposit")
 public class DepositController extends BaseController
 {
+    private static final int MAX_EXPORT_ROWS = 5000;
+
     @Autowired
     private IDepositService depositService;
 
-    /**
-     * 查询充值列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:list')")
     @GetMapping("/list")
     public TableDataInfo list(Deposit deposit)
@@ -46,22 +43,17 @@ public class DepositController extends BaseController
         return getDataTable(list);
     }
 
-    /**
-     * 导出充值列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:export')")
     @Log(title = "充值", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, Deposit deposit)
     {
+        PageHelper.startPage(1, MAX_EXPORT_ROWS, false);
         List<Deposit> list = depositService.selectDepositList(deposit);
         ExcelUtil<Deposit> util = new ExcelUtil<Deposit>(Deposit.class);
         util.exportExcel(response, list, "充值数据");
     }
 
-    /**
-     * 获取充值详细信息
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:query')")
     @GetMapping(value = "/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
@@ -69,36 +61,27 @@ public class DepositController extends BaseController
         return success(depositService.selectDepositById(id));
     }
 
-    /**
-     * 新增充值
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:add')")
     @Log(title = "充值", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody Deposit deposit)
     {
-        return toAjax(depositService.insertDeposit(deposit));
+        return error("安全策略限制：充值入账记录必须经由链上区块扫描确认生成，禁止后台手工伪造");
     }
 
-    /**
-     * 修改充值
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:edit')")
     @Log(title = "充值", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody Deposit deposit)
     {
-        return toAjax(depositService.updateDeposit(deposit));
+        return error("安全策略限制：链上充值入账记录属于不可变审计凭证，禁止后台手工篡改");
     }
 
-    /**
-     * 删除充值
-     */
     @PreAuthorize("@ss.hasPermi('wallet:deposit:remove')")
     @Log(title = "充值", businessType = BusinessType.DELETE)
-	@DeleteMapping("/{ids}")
+    @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
-        return toAjax(depositService.deleteDepositByIds(ids));
+        return error("安全策略限制：链上充值入账记录禁止物理删除");
     }
 }

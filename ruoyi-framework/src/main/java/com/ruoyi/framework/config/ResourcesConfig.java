@@ -48,26 +48,34 @@ public class ResourcesConfig implements WebMvcConfigurer
         registry.addInterceptor(repeatSubmitInterceptor).addPathPatterns("/**");
     }
 
+    @org.springframework.beans.factory.annotation.Value("${ruoyi.cors.allowed-origins:http://localhost:1024,http://127.0.0.1:1024,http://localhost:80,http://127.0.0.1:80}")
+    private String allowedOrigins;
+
     /**
-     * 跨域配置
+     * 跨域配置（收敛凭证级 CORS 允许源白名单，禁止 allowCredentials + 通配符 *）
      */
     @Bean
     public CorsFilter corsFilter()
     {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        // 设置访问源地址
-        config.addAllowedOriginPattern("*");
-        // 设置访问源请求头
+        for (String origin : allowedOrigins.split(","))
+        {
+            String trimmed = origin.trim();
+            if (!trimmed.isEmpty() && !"*".equals(trimmed))
+            {
+                config.addAllowedOriginPattern(trimmed);
+            }
+        }
         config.addAllowedHeader("*");
-        // 设置访问源请求方法
-        config.addAllowedMethod("*");
-        // 有效期 1800秒
+        config.addAllowedMethod("GET");
+        config.addAllowedMethod("POST");
+        config.addAllowedMethod("PUT");
+        config.addAllowedMethod("DELETE");
+        config.addAllowedMethod("OPTIONS");
         config.setMaxAge(1800L);
-        // 添加映射路径，拦截一切请求
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
-        // 返回新的CorsFilter
         return new CorsFilter(source);
     }
 }

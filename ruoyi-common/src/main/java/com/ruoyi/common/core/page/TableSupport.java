@@ -41,10 +41,19 @@ public class TableSupport
     public static PageDomain getPageDomain()
     {
         PageDomain pageDomain = new PageDomain();
-        pageDomain.setPageNum(Convert.toInt(ServletUtils.getParameter(PAGE_NUM), 1));
-        pageDomain.setPageSize(Convert.toInt(ServletUtils.getParameter(PAGE_SIZE), 10));
+        int rawPageNum = Convert.toInt(ServletUtils.getParameter(PAGE_NUM), 1);
+        int rawPageSize = Convert.toInt(ServletUtils.getParameter(PAGE_SIZE), 10);
+        pageDomain.setPageNum(Math.max(1, rawPageNum));
+        pageDomain.setPageSize(Math.min(500, Math.max(1, rawPageSize)));
         pageDomain.setOrderByColumn(ServletUtils.getParameter(ORDER_BY_COLUMN));
-        pageDomain.setIsAsc(ServletUtils.getParameter(IS_ASC));
+        String rawAsc = ServletUtils.getParameter(IS_ASC);
+        if (rawAsc != null && ("asc".equalsIgnoreCase(rawAsc.trim())
+                || "desc".equalsIgnoreCase(rawAsc.trim())
+                || "ascending".equalsIgnoreCase(rawAsc.trim())
+                || "descending".equalsIgnoreCase(rawAsc.trim())))
+        {
+            pageDomain.setIsAsc(rawAsc.trim());
+        }
         pageDomain.setReasonable(ServletUtils.getParameterToBool(REASONABLE));
         return pageDomain;
     }

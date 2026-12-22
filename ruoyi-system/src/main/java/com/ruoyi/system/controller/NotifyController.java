@@ -1,7 +1,11 @@
 package com.ruoyi.system.controller;
 
+import java.net.InetAddress;
+import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import javax.servlet.http.HttpServletResponse;
+import com.github.pagehelper.PageHelper;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,21 +26,17 @@ import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.core.page.TableDataInfo;
 
 /**
- * 通知Controller
- * 
- * @author ruoyi
- * @date 2024-08-26
+ * 回调通知治理 Controller（封堵内网/冷钱包回显型 SSRF，仅允许对异常终止的已签名通知执行受控重推）
  */
 @RestController
 @RequestMapping("/wallet/notify")
 public class NotifyController extends BaseController
 {
+    private static final int MAX_EXPORT_ROWS = 5000;
+
     @Autowired
     private INotifyService notifyService;
 
-    /**
-     * 查询通知列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:notify:list')")
     @GetMapping("/list")
     public TableDataInfo list(Notify notify)
@@ -46,22 +46,17 @@ public class NotifyController extends BaseController
         return getDataTable(list);
     }
 
-    /**
-     * 导出通知列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:notify:export')")
     @Log(title = "通知", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, Notify notify)
     {
+        PageHelper.startPage(1, MAX_EXPORT_ROWS, false);
         List<Notify> list = notifyService.selectNotifyList(notify);
         ExcelUtil<Notify> util = new ExcelUtil<Notify>(Notify.class);
         util.exportExcel(response, list, "通知数据");
     }
 
-    /**
-     * 获取通知详细信息
-     */
     @PreAuthorize("@ss.hasPermi('wallet:notify:query')")
     @GetMapping(value = "/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
@@ -69,50 +64,71 @@ public class NotifyController extends BaseController
         return success(notifyService.selectNotifyById(id));
     }
 
-    /**
-     * 新增通知
-     */
     @PreAuthorize("@ss.hasPermi('wallet:notify:add')")
     @Log(title = "通知", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody Notify notify)
     {
-        if (!isValidNotifyUrl(notify.getUrl()))
-        {
-            return error("非法的回调 URL（仅允许 http/https/local:// 且禁止指向云元数据内网地址）");
-        }
-        return toAjax(notifyService.insertNotify(notify));
+        return error("安全策略限制：充值回调通知由到账钩子使用 HMAC-SHA256 签名自动生成，禁止后台手工伪造（防止内网 SSRF）");
     }
 
     /**
-     * 修改通知
+     * 受控重推失败通知：禁止修改目标 URL 与已签名载荷，且重推前再次校验目标 URL 非环回/私网/云元数据地址
      */
     @PreAuthorize("@ss.hasPermi('wallet:notify:edit')")
-    @Log(title = "通知", businessType = BusinessType.UPDATE)
+    @Log(title = "通知重试复位", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody Notify notify)
+    public AjaxResult edit(@RequestBody Notify req)
     {
-        if (notify.getUrl() != null && !notify.getUrl().isEmpty() && !isValidNotifyUrl(notify.getUrl()))
+        if (req == null || req.getId() == null)
         {
-            return error("非法的回调 URL（仅允许 http/https/local:// 且禁止指向云元数据内网地址）");
+            return error("通知记录 ID 不能为空");
         }
-        return toAjax(notifyService.updateNotify(notify));
+        Notify existing = notifyService.selectNotifyById(req.getId());
+        if (existing == null)
+        {
+            return error("通知记录不存在");
+        }
+        if ((req.getUrl() != null && !Objects.equals(req.getUrl(), existing.getUrl()))
+                || (req.getNotifyPayload() != null && !Objects.equals(req.getNotifyPayload(), existing.getNotifyPayload())))
+        {
+            return error("安全策略限制：严禁篡改回调目标 URL 或已签名通知报文（仅允许对失败通知复位重试）");
+        }
+        if (!Objects.equals(existing.getStatus(), 2L) && !Objects.equals(existing.getStatus(), 3L))
+        {
+            return error("仅允许对推送异常(2)或异常终止(3)的通知记录执行重试复位");
+        }
+        if (!isSafeNotifyTarget(existing.getUrl()))
+        {
+            return error("安全拦截：该通知目标 URL 指向环回/内网/云元数据保留网段，已拒绝重推");
+        }
+        Notify reset = new Notify();
+        reset.setId(existing.getId());
+        return toAjax(notifyService.updateNotify(reset));
     }
 
-    private boolean isValidNotifyUrl(String url)
+    @PreAuthorize("@ss.hasPermi('wallet:notify:remove')")
+    @Log(title = "通知", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{ids}")
+    public AjaxResult remove(@PathVariable Long[] ids)
+    {
+        return error("安全策略限制：回调审计记录禁止物理删除");
+    }
+
+    public static boolean isSafeNotifyTarget(String url)
     {
         if (url == null || url.trim().isEmpty())
         {
             return false;
         }
         String trimmed = url.trim();
-        if (trimmed.startsWith("local://"))
+        if ("local://hook/deposit/arrive".equals(trimmed))
         {
             return true;
         }
         try
         {
-            java.net.URI uri = java.net.URI.create(trimmed);
+            URI uri = URI.create(trimmed);
             String scheme = uri.getScheme();
             String host = uri.getHost();
             if (scheme == null || host == null)
@@ -125,25 +141,38 @@ public class NotifyController extends BaseController
             {
                 return false;
             }
-            return !h.equals("169.254.169.254")
-                    && !h.equals("100.100.100.200")
-                    && !h.equals("metadata.google.internal")
-                    && !h.startsWith("169.254.");
+            if ("localhost".equals(h) || "metadata.google.internal".equals(h) || h.endsWith(".internal"))
+            {
+                return false;
+            }
+            InetAddress[] resolved = InetAddress.getAllByName(host);
+            for (InetAddress addr : resolved)
+            {
+                if (addr.isLoopbackAddress()
+                        || addr.isAnyLocalAddress()
+                        || addr.isLinkLocalAddress()
+                        || addr.isSiteLocalAddress()
+                        || addr.isMulticastAddress())
+                {
+                    return false;
+                }
+                byte[] raw = addr.getAddress();
+                if (raw.length == 4)
+                {
+                    int b0 = raw[0] & 0xFF;
+                    int b1 = raw[1] & 0xFF;
+                    // 拦截 CGNAT / 阿里云元数据 100.64.0.0/10 (含 100.100.100.200) 及 127.0.0.0/8
+                    if (b0 == 127 || b0 == 0 || (b0 == 100 && b1 >= 64 && b1 <= 127))
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
         catch (Exception e)
         {
             return false;
         }
-    }
-
-    /**
-     * 删除通知
-     */
-    @PreAuthorize("@ss.hasPermi('wallet:notify:remove')")
-    @Log(title = "通知", businessType = BusinessType.DELETE)
-	@DeleteMapping("/{ids}")
-    public AjaxResult remove(@PathVariable Long[] ids)
-    {
-        return toAjax(notifyService.deleteNotifyByIds(ids));
     }
 }

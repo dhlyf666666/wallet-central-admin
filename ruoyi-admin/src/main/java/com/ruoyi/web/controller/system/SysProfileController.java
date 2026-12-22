@@ -89,6 +89,11 @@ public class SysProfileController extends BaseController
     @PutMapping("/updatePwd")
     public AjaxResult updatePwd(String oldPassword, String newPassword)
     {
+        if (StringUtils.isEmpty(newPassword) || newPassword.length() < 8 || newPassword.length() > 64
+                || !newPassword.matches("^(?=.*[A-Za-z])(?=.*\\d).{8,64}$"))
+        {
+            return error("新密码长度须为 8~64 位，且至少同时包含字母与数字");
+        }
         LoginUser loginUser = getLoginUser();
         String userName = loginUser.getUsername();
         String password = loginUser.getPassword();

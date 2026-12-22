@@ -37,8 +37,8 @@ public class TokenService
     @Value("${token.header}")
     private String header;
 
-    // 令牌秘钥
-    @Value("${token.secret}")
+    // 令牌秘钥（若未通过环境变量注入，则在启动时自动生成 512-bit CSPRNG 瞬态高熵密钥，杜绝公开静态默认密钥伪造）
+    @Value("${token.secret:}")
     private String secret;
 
     // 令牌有效期（默认30分钟）
@@ -53,6 +53,18 @@ public class TokenService
 
     @Autowired
     private RedisCache redisCache;
+
+    @javax.annotation.PostConstruct
+    public void initSecret()
+    {
+        if (StringUtils.isEmpty(secret) || secret.trim().length() < 32)
+        {
+            byte[] randomBytes = new byte[64];
+            new java.security.SecureRandom().nextBytes(randomBytes);
+            this.secret = java.util.Base64.getEncoder().encodeToString(randomBytes);
+            log.warn("[SECURITY] 未检测到环境变量 WALLET_ADMIN_JWT_SECRET（或长度不足 32 字节），已自动生成 512-bit 随机进程级 JWT 签名密钥");
+        }
+    }
 
     /**
      * 获取用户身份信息

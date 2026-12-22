@@ -34,7 +34,18 @@ public class CacheController
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
 
+    private static final Set<String> ALLOWED_CACHE_PREFIXES = Set.of(
+            CacheConstants.LOGIN_TOKEN_KEY,
+            CacheConstants.SYS_CONFIG_KEY,
+            CacheConstants.SYS_DICT_KEY,
+            CacheConstants.CAPTCHA_CODE_KEY,
+            CacheConstants.REPEAT_SUBMIT_KEY,
+            CacheConstants.RATE_LIMIT_KEY,
+            CacheConstants.PWD_ERR_CNT_KEY
+    );
+
     private final static List<SysCache> caches = new ArrayList<SysCache>();
+    static
     {
         caches.add(new SysCache(CacheConstants.LOGIN_TOKEN_KEY, "用户信息"));
         caches.add(new SysCache(CacheConstants.SYS_CONFIG_KEY, "配置信息"));
@@ -43,6 +54,25 @@ public class CacheController
         caches.add(new SysCache(CacheConstants.REPEAT_SUBMIT_KEY, "防重提交"));
         caches.add(new SysCache(CacheConstants.RATE_LIMIT_KEY, "限流处理"));
         caches.add(new SysCache(CacheConstants.PWD_ERR_CNT_KEY, "密码错误次数"));
+    }
+
+    private static boolean isAllowedPrefix(String cacheName)
+    {
+        if (StringUtils.isEmpty(cacheName))
+        {
+            return false;
+        }
+        String normalized = cacheName.endsWith(":") ? cacheName : (cacheName + ":");
+        return ALLOWED_CACHE_PREFIXES.contains(normalized);
+    }
+
+    private static boolean isAllowedKey(String cacheKey)
+    {
+        if (StringUtils.isEmpty(cacheKey) || cacheKey.contains("*"))
+        {
+            return false;
+        }
+        return ALLOWED_CACHE_PREFIXES.stream().anyMatch(cacheKey::startsWith);
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
@@ -58,13 +88,16 @@ public class CacheController
         result.put("dbSize", dbSize);
 
         List<Map<String, String>> pieList = new ArrayList<>();
-        commandStats.stringPropertyNames().forEach(key -> {
-            Map<String, String> data = new HashMap<>(2);
-            String property = commandStats.getProperty(key);
-            data.put("name", StringUtils.removeStart(key, "cmdstat_"));
-            data.put("value", StringUtils.substringBetween(property, "calls=", ",usec"));
-            pieList.add(data);
-        });
+        if (commandStats != null)
+        {
+            commandStats.stringPropertyNames().forEach(key -> {
+                Map<String, String> data = new HashMap<>(2);
+                String property = commandStats.getProperty(key);
+                data.put("name", StringUtils.removeStart(key, "cmdstat_"));
+                data.put("value", StringUtils.substringBetween(property, "calls=", ",usec"));
+                pieList.add(data);
+            });
+        }
         result.put("commandStats", pieList);
         return AjaxResult.success(result);
     }
@@ -80,42 +113,81 @@ public class CacheController
     @GetMapping("/getKeys/{cacheName}")
     public AjaxResult getCacheKeys(@PathVariable String cacheName)
     {
-        Set<String> cacheKeys = redisTemplate.keys(cacheName + "*");
-        return AjaxResult.success(new TreeSet<>(cacheKeys));
+        if (!isAllowedPrefix(cacheName))
+        {
+            return AjaxResult.error("禁止跨命名空间扫描非管理台缓存键（保护钱包引擎区块游标与分布式锁）");
+        }
+        String prefix = cacheName.endsWith(":") ? cacheName : (cacheName + ":");
+        Set<String> cacheKeys = redisTemplate.keys(prefix + "*");
+        return AjaxResult.success(cacheKeys != null ? new TreeSet<>(cacheKeys) : new TreeSet<>());
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
     @GetMapping("/getValue/{cacheName}/{cacheKey}")
     public AjaxResult getCacheValue(@PathVariable String cacheName, @PathVariable String cacheKey)
     {
+        if (!isAllowedPrefix(cacheName) || !isAllowedKey(cacheKey))
+        {
+            return AjaxResult.error("禁止读取非管理台白名单缓存键");
+        }
+        // 敏感会话令牌脱敏保护，防止普通监控员窃取超级管理员会话详情
+        if (cacheKey.startsWith(CacheConstants.LOGIN_TOKEN_KEY))
+        {
+            return AjaxResult.success(new SysCache(cacheName, cacheKey, "[REDACTED SESSION PAYLOAD]"));
+        }
         String cacheValue = redisTemplate.opsForValue().get(cacheKey);
         SysCache sysCache = new SysCache(cacheName, cacheKey, cacheValue);
         return AjaxResult.success(sysCache);
     }
 
-    @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
+    @PreAuthorize("@ss.hasRole('admin')")
     @DeleteMapping("/clearCacheName/{cacheName}")
     public AjaxResult clearCacheName(@PathVariable String cacheName)
     {
-        Collection<String> cacheKeys = redisTemplate.keys(cacheName + "*");
-        redisTemplate.delete(cacheKeys);
+        if (!isAllowedPrefix(cacheName))
+        {
+            return AjaxResult.error("禁止清理非管理台白名单缓存命名空间（保护钱包引擎区块游标与分布式锁）");
+        }
+        String prefix = cacheName.endsWith(":") ? cacheName : (cacheName + ":");
+        Collection<String> cacheKeys = redisTemplate.keys(prefix + "*");
+        if (cacheKeys != null && !cacheKeys.isEmpty())
+        {
+            redisTemplate.delete(cacheKeys);
+        }
         return AjaxResult.success();
     }
 
-    @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
+    @PreAuthorize("@ss.hasRole('admin')")
     @DeleteMapping("/clearCacheKey/{cacheKey}")
     public AjaxResult clearCacheKey(@PathVariable String cacheKey)
     {
+        if (!isAllowedKey(cacheKey))
+        {
+            return AjaxResult.error("禁止删除非管理台白名单缓存键");
+        }
         redisTemplate.delete(cacheKey);
         return AjaxResult.success();
     }
 
-    @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
+    /**
+     * 仅清理管理中台自身的 6 类配置/字典/限流缓存（严格禁止 KEYS * 清空共享 Redis 中的钱包区块高度游标、地址池与 Redisson 分布式提现锁！）
+     */
+    @PreAuthorize("@ss.hasRole('admin')")
     @DeleteMapping("/clearCacheAll")
     public AjaxResult clearCacheAll()
     {
-        Collection<String> cacheKeys = redisTemplate.keys("*");
-        redisTemplate.delete(cacheKeys);
+        for (String prefix : ALLOWED_CACHE_PREFIXES)
+        {
+            if (CacheConstants.LOGIN_TOKEN_KEY.equals(prefix))
+            {
+                continue;
+            }
+            Collection<String> cacheKeys = redisTemplate.keys(prefix + "*");
+            if (cacheKeys != null && !cacheKeys.isEmpty())
+            {
+                redisTemplate.delete(cacheKeys);
+            }
+        }
         return AjaxResult.success();
     }
 }

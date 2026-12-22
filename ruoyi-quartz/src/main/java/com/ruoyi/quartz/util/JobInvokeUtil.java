@@ -23,6 +23,11 @@ public class JobInvokeUtil
     public static void invokeMethod(SysJob sysJob) throws Exception
     {
         String invokeTarget = sysJob.getInvokeTarget();
+        if (StringUtils.isEmpty(invokeTarget)
+                || StringUtils.containsAnyIgnoreCase(invokeTarget, com.ruoyi.common.constant.Constants.JOB_ERROR_STR))
+        {
+            throw new SecurityException("定时任务调用目标包含禁止协议或为空: " + invokeTarget);
+        }
         String beanName = getBeanName(invokeTarget);
         String methodName = getMethodName(invokeTarget);
         List<Object[]> methodParams = getMethodParams(invokeTarget);
@@ -30,10 +35,18 @@ public class JobInvokeUtil
         if (!isValidClassName(beanName))
         {
             Object bean = SpringUtils.getBean(beanName);
+            if (!StringUtils.startsWithAny(bean.getClass().getPackage().getName(), com.ruoyi.common.constant.Constants.JOB_WHITELIST_STR))
+            {
+                throw new SecurityException("禁止反射调用白名单包以外的 Spring Bean: " + bean.getClass().getName());
+            }
             invokeMethod(bean, methodName, methodParams);
         }
         else
         {
+            if (!StringUtils.startsWithAny(beanName, com.ruoyi.common.constant.Constants.JOB_WHITELIST_STR))
+            {
+                throw new SecurityException("禁止反射实例化白名单包以外的类: " + beanName);
+            }
             Object bean = Class.forName(beanName).getDeclaredConstructor().newInstance();
             invokeMethod(bean, methodName, methodParams);
         }

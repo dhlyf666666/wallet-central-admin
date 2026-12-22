@@ -1,6 +1,7 @@
 package com.ruoyi.web.controller.system;
 
 import java.util.List;
+import java.util.Set;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,6 +20,7 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.framework.web.service.PermissionService;
 import com.ruoyi.system.domain.SysConfig;
 import com.ruoyi.system.service.ISysConfigService;
 
@@ -31,8 +33,18 @@ import com.ruoyi.system.service.ISysConfigService;
 @RequestMapping("/system/config")
 public class SysConfigController extends BaseController
 {
+    private static final Set<String> PUBLIC_UI_CONFIG_KEYS = Set.of(
+            "sys.index.skinName",
+            "sys.index.sideTheme",
+            "sys.account.captchaEnabled",
+            "sys.account.registerUser"
+    );
+
     @Autowired
     private ISysConfigService configService;
+
+    @Autowired
+    private PermissionService permissionService;
 
     /**
      * 获取参数配置列表
@@ -67,11 +79,15 @@ public class SysConfigController extends BaseController
     }
 
     /**
-     * 根据参数键名查询参数值
+     * 根据参数键名查询参数值（仅允许前端 UI 主题开关免鉴权读取，敏感配置强制校验 system:config:query 权限）
      */
     @GetMapping(value = "/configKey/{configKey}")
     public AjaxResult getConfigKey(@PathVariable String configKey)
     {
+        if (!PUBLIC_UI_CONFIG_KEYS.contains(configKey) && !permissionService.hasPermi("system:config:query"))
+        {
+            return error("无权限读取该系统配置项");
+        }
         return success(configService.selectConfigByKey(configKey));
     }
 

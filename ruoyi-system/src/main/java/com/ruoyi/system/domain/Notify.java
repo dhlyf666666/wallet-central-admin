@@ -8,10 +8,7 @@ import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
- * 通知对象 notify
- *
- * @author ruoyi
- * @date 2024-08-26
+ * 通知对象 notify（使用 notifyPayload 映射数据库 params 列，避免与 BaseEntity.getParams() Map 类型冲突）
  */
 public class Notify extends BaseEntity
 {
@@ -24,9 +21,9 @@ public class Notify extends BaseEntity
     @Excel(name = "Application Type")
     private String applicationType;
 
-    /** Parameters */
-//    @Excel(name = "Parameters")
-//    private String params;
+    /** 签名通知 JSON 载荷（对应表字段 params） */
+    @Excel(name = "Notification Payload")
+    private String notifyPayload;
 
     /** Notification Target URL */
     @Excel(name = "Notification Target URL")
@@ -67,6 +64,7 @@ public class Notify extends BaseEntity
     {
         return id;
     }
+
     public void setApplicationType(String applicationType)
     {
         this.applicationType = applicationType;
@@ -76,15 +74,17 @@ public class Notify extends BaseEntity
     {
         return applicationType;
     }
-//    public void setParams(String params)
-//    {
-//        this.params = params;
-//    }
 
-//    public String getParams()
-//    {
-//        return params;
-//    }
+    public String getNotifyPayload()
+    {
+        return notifyPayload;
+    }
+
+    public void setNotifyPayload(String notifyPayload)
+    {
+        this.notifyPayload = notifyPayload;
+    }
+
     public void setUrl(String url)
     {
         this.url = url;
@@ -94,6 +94,7 @@ public class Notify extends BaseEntity
     {
         return url;
     }
+
     public void setStatus(Long status)
     {
         this.status = status;
@@ -103,6 +104,7 @@ public class Notify extends BaseEntity
     {
         return status;
     }
+
     public void setErrorCount(Long errorCount)
     {
         this.errorCount = errorCount;
@@ -112,6 +114,7 @@ public class Notify extends BaseEntity
     {
         return errorCount;
     }
+
     public void setMessage(String message)
     {
         this.message = message;
@@ -121,6 +124,7 @@ public class Notify extends BaseEntity
     {
         return message;
     }
+
     public void setCtime(Date ctime)
     {
         this.ctime = ctime;
@@ -130,6 +134,7 @@ public class Notify extends BaseEntity
     {
         return ctime;
     }
+
     public void setMtime(Date mtime)
     {
         this.mtime = mtime;
@@ -139,6 +144,7 @@ public class Notify extends BaseEntity
     {
         return mtime;
     }
+
     public void setChainType(String chainType)
     {
         this.chainType = chainType;
@@ -150,11 +156,12 @@ public class Notify extends BaseEntity
     }
 
     @Override
-    public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
+    public String toString()
+    {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
             .append("id", getId())
             .append("applicationType", getApplicationType())
-            .append("params", getParams())
+            .append("notifyPayload", getNotifyPayload())
             .append("url", getUrl())
             .append("status", getStatus())
             .append("errorCount", getErrorCount())

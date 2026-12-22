@@ -77,20 +77,11 @@
 
     <update id="updateWithdraw" parameterType="Withdraw">
         update withdraw
-        <trim prefix="SET" suffixOverrides=",">
-            <if test="transactionType != null">transaction_type = #{transactionType},</if>
-            <if test="bizId != null">biz_id = #{bizId},</if>
-            <if test="address != null and address != ''">address = #{address},</if>
-            <if test="amount != null">amount = #{amount},</if>
-            <if test="contract != null">contract = #{contract},</if>
-            <if test="hash != null">hash = #{hash},</if>
-            <if test="status != null">status = #{status},</if>
-            <if test="ctime != null">ctime = #{ctime},</if>
-            <if test="mtime != null">mtime = #{mtime},</if>
-            <if test="chainType != null and chainType != ''">chain_type = #{chainType},</if>
-            <if test="coinName != null">coin_name = #{coinName},</if>
-        </trim>
+        set status = #{status},
+            mtime = NOW()
         where id = #{id}
+          and (hash is null or hash = '')
+          and status in (0, 6)
     </update>
 
     <delete id="deleteWithdrawById" parameterType="Long">

@@ -6,9 +6,9 @@ spring:
         druid:
             # 主库数据源
             master:
-                url: jdbc:mysql://127.0.0.1:3306/manage?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8
-                username: root
-                password: root123456
+                url: ${WALLET_DB_URL:jdbc:mysql://127.0.0.1:3306/manage?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8}
+                username: ${WALLET_DB_USERNAME:root}
+                password: ${WALLET_DB_PASSWORD:}
             # 初始连接数
             initialSize: 5
             # 最小连接池数量
@@ -33,14 +33,14 @@ spring:
             testOnBorrow: false
             testOnReturn: false
             webStatFilter:
-                enabled: true
+                enabled: ${DRUID_STAT_ENABLED:false}
             statViewServlet:
-                enabled: true
-                # 安全加固：仅允许本机回环访问 Druid SQL 监控面板
+                enabled: ${DRUID_STAT_ENABLED:false}
+                # 安全加固：默认关闭 Druid SQL 监控面板，仅显式开启且限本机回环时可访问
                 allow: 127.0.0.1
                 url-pattern: /druid/*
-                login-username: ${DRUID_MONITOR_USER:wallet_druid}
-                login-password: ${DRUID_MONITOR_PASS:WcDruid#2026!Secure}
+                login-username: ${DRUID_MONITOR_USER:}
+                login-password: ${DRUID_MONITOR_PASS:}
             filter:
                 stat:
                     enabled: true

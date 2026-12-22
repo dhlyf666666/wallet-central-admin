@@ -2,6 +2,7 @@ package com.ruoyi.system.controller;
 
 import java.util.List;
 import javax.servlet.http.HttpServletResponse;
+import com.github.pagehelper.PageHelper;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,21 +23,17 @@ import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.core.page.TableDataInfo;
 
 /**
- * 地址Controller
- * 
- * @author ruoyi
- * @date 2024-08-26
+ * 托管充值地址只读审计 Controller（禁止后台伪造、修改公链属性或物理删除已派生托管地址）
  */
 @RestController
 @RequestMapping("/wallet/address")
 public class AddressController extends BaseController
 {
+    private static final int MAX_EXPORT_ROWS = 5000;
+
     @Autowired
     private IAddressService addressService;
 
-    /**
-     * 查询地址列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:list')")
     @GetMapping("/list")
     public TableDataInfo list(Address address)
@@ -46,22 +43,17 @@ public class AddressController extends BaseController
         return getDataTable(list);
     }
 
-    /**
-     * 导出地址列表
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:export')")
     @Log(title = "地址", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, Address address)
     {
+        PageHelper.startPage(1, MAX_EXPORT_ROWS, false);
         List<Address> list = addressService.selectAddressList(address);
         ExcelUtil<Address> util = new ExcelUtil<Address>(Address.class);
         util.exportExcel(response, list, "地址数据");
     }
 
-    /**
-     * 获取地址详细信息
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:query')")
     @GetMapping(value = "/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
@@ -69,9 +61,6 @@ public class AddressController extends BaseController
         return success(addressService.selectAddressById(id));
     }
 
-    /**
-     * 新增地址（安全限制：托管地址必须由冷钱包服务 /cold/address/allocate 按 BIP-44/SLIP-0010 派生）
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:add')")
     @Log(title = "地址", businessType = BusinessType.INSERT)
     @PostMapping
@@ -80,25 +69,19 @@ public class AddressController extends BaseController
         return error("安全策略限制：托管地址统一由冷钱包 Keystore V3 (/cold/address/allocate) 按 BIP-44/SLIP-0010 确定性派生");
     }
 
-    /**
-     * 修改地址元数据
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:edit')")
     @Log(title = "地址", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody Address address)
     {
-        return toAjax(addressService.updateAddress(address));
+        return error("安全策略限制：已派生托管充值地址的公链属性与派生路径不可篡改");
     }
 
-    /**
-     * 删除地址
-     */
     @PreAuthorize("@ss.hasPermi('wallet:address:remove')")
     @Log(title = "地址", businessType = BusinessType.DELETE)
-	@DeleteMapping("/{ids}")
+    @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
-        return toAjax(addressService.deleteAddressByIds(ids));
+        return error("安全策略限制：严禁物理删除已分配托管充值地址（防止后续链上充值漏账与无法归集）");
     }
 }

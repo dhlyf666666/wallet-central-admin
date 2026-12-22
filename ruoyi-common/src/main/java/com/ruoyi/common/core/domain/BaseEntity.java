@@ -113,6 +113,15 @@ public class BaseEntity implements Serializable
 
     public void setParams(Map<String, Object> params)
     {
-        this.params = params;
+        if (params != null)
+        {
+            Map<String, Object> sanitized = new HashMap<>(params);
+            sanitized.remove("dataScope");
+            this.params = sanitized;
+        }
+        else
+        {
+            this.params = null;
+        }
     }
 }
